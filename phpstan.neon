@@ -1,0 +1,16 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 5
+    paths:
+        - app
+        - database/seeders
+        - database/factories
+    ignoreErrors:
+        # Platform tenancy traits are consumed by domain models (later slices)
+        # and by tests (excluded from analysis); they are intentionally present
+        # now so Slice 0 ships the complete scoping mechanism.
+        -
+            identifier: trait.unused
+            message: '#Trait App\\Support\\Tenancy\\Concerns\\(BelongsToTenant|BelongsToAcademicYear) is used zero times#'

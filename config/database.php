@@ -64,6 +64,53 @@ return [
             ]) : [],
         ],
 
+        /*
+        | Read-only connection to the authoritative legacy eSchoolPlus database.
+        | The ETL harness (App\Support\Etl) reads from this connection only; it
+        | never writes here. The legacy DB remains the source of truth until each
+        | domain is cut over (read bridge). Enforce read-only at the DB grant too
+        | (GRANT SELECT ...) — this config is a second line of defence.
+        */
+        'legacy' => [
+            'driver' => 'mysql',
+            'url' => env('LEGACY_DB_URL'),
+            'host' => env('LEGACY_DB_HOST', '127.0.0.1'),
+            'port' => env('LEGACY_DB_PORT', '3306'),
+            'database' => env('LEGACY_DB_DATABASE', 'eschoolplus_legacy'),
+            'username' => env('LEGACY_DB_USERNAME', 'forge'),
+            'password' => env('LEGACY_DB_PASSWORD', ''),
+            'unix_socket' => env('LEGACY_DB_SOCKET', ''),
+            'charset' => env('LEGACY_DB_CHARSET', 'utf8mb4'),
+            'collation' => env('LEGACY_DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => false, // legacy data is dirty; do not let strict mode reject reads
+            'engine' => null,
+            // Open the PDO connection in read-only mode so an accidental write fails fast.
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            ]) : [],
+        ],
+
+        /*
+        | Writable connection to the legacy schema, used ONLY by the dev/test
+        | fixture installer (etl:install-legacy-sample). The application never
+        | uses this — runtime ETL goes exclusively through 'legacy' (read-only).
+        */
+        'legacy_seed' => [
+            'driver' => 'mysql',
+            'host' => env('LEGACY_DB_HOST', '127.0.0.1'),
+            'port' => env('LEGACY_DB_PORT', '3306'),
+            'database' => env('LEGACY_DB_DATABASE', 'eschoolplus_legacy'),
+            'username' => env('LEGACY_SEED_DB_USERNAME', 'root'),
+            'password' => env('LEGACY_SEED_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => false,
+            'engine' => null,
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

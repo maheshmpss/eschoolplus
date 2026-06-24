@@ -5,7 +5,34 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
+/*
+| eSchoolPlus design tokens (the consistency the ~1,132 legacy views lacked).
+| Components reference these semantic tokens, not raw hex values, so a rebrand
+| is a token change rather than a sweep across every view.
+*/
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Brand palette */
+    --color-brand-50: #eef2ff;
+    --color-brand-100: #e0e7ff;
+    --color-brand-500: #4f46e5;
+    --color-brand-600: #4338ca;
+    --color-brand-700: #3730a3;
+
+    /* Semantic status colors */
+    --color-success: #16a34a;
+    --color-warning: #d97706;
+    --color-danger: #dc2626;
+    --color-info: #2563eb;
+
+    /* Surfaces */
+    --color-surface: #ffffff;
+    --color-surface-muted: #f8fafc;
+    --color-ink: #0f172a;
+    --color-ink-muted: #64748b;
+
+    /* Radius scale */
+    --radius-card: 0.75rem;
 }

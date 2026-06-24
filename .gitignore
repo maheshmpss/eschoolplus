@@ -1,5 +1,6 @@
 *.log
 .DS_Store
+.claude
 .env
 .env.backup
 .env.production
@@ -22,3 +23,7 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+.env.testing
+.env.*
+!.env.example

@@ -1,0 +1,87 @@
+# Changelog
+
+Reverse-chronological, one entry per slice / commit-group. Each entry records
+**what** changed, **why**, the **invariant or blueprint finding** it addresses,
+and the **test delta**. Keeping this current is part of the Definition of Done
+(Master Plan A.4, item 6).
+
+Conventions: `B.1#n` = engineering invariant; `D-n`/`S-n`/`U-n` = legacy defect
+from the Blueprint; `FU-n` = cross-slice follow-up; `ADR-n` = decision record.
+
+---
+
+## Slice 1 — Identity, Access & Organisation  *(branch `feature/slice-1-identity-access-org`)*
+
+### `4d00f0d` feat(slice-1): live identity load + post-load reconciliation (zero drift)
+- **What:** idempotent `identity:load-slice1` loads boards (3→2, ICSE de-duped),
+  designations (25), schools (34→7, per-year collapse), 252 users (+249
+  `staff_profiles`), and assigns derived roles (251 + 1 no-role). New migrations:
+  `boards`, `designations`, `staff_profiles`, `schools.board_id`,
+  `users.email` nullable, `users.legacy_role_id`. `PostLoadVerifier` +
+  `identity:verify-load` confirm **252/252 assignments match the dry-run**.
+  Student-credential hasher built + gated to Slice 2; external grant schemes
+  deferred. Quarantine review artifact for school sign-off.
+- **Why:** execute the approved grant load after the second HALT; prove the
+  migration carries no privilege drift against the actually-loaded data.
+- **Addresses:** B.1#1 (no plaintext — `password_text` dropped, bcrypt carried),
+  B.1#2 (authz not menu), B.8 (idempotent re-runnable loaders), D-3 (per-year
+  collapse). ADR-003/004/005/006.
+- **Tests:** 79 → **87** (+8: credential hasher ×3, end-to-end identity-load
+  integration ×5). Pint + Larastan L5 clean.
+
+### `9d40eb6` feat(slice-1): wire permission vocabulary + role-derivation + drift proof
+- **What:** generated permission catalogue (`slice1_permission_catalogue.php`,
+  193 permissions); `PermissionCatalogue`, `RolePermissionMap`, `RoleDerivation`,
+  `LegacyGrantMapper`, `GrantReconciler`; `Staff` + `External User` roles;
+  idempotent `Slice1AccessSeeder`; `identity:reconcile-grants` dry-run command.
+- **Why:** wire the reviewed access model and *prove* (read-only, pre-load) that
+  the derivation introduces no privilege drift before any write.
+- **Addresses:** B.1#2 (permission-derived authz), E.2 (ambiguity halts →
+  quarantine), Blueprint S-7 (kills menu-as-authorization). ADR-003/004.
+- **Tests:** 55 → **79** (+24: role-derivation rules, catalogue integrity +
+  idempotent seeding, privilege-drift proof).
+
+### `b9eec98` docs(slice-1): permission catalogue + role-derivation findings (reviewed)
+- **What:** `eSchoolPlus_Slice1_Permission_Catalogue.md` drafted from real legacy
+  data; role-derivation findings; OQ-1…OQ-8 resolved with stakeholder sign-off.
+- **Why:** HALT (a) — the permission reconciliation is reviewed before any code is
+  wired (dictionary calls it "the single most labour-intensive part of Slice 1").
+- **Addresses:** Definition of Ready (reviewed mapping); deny-direction policy.
+- **Tests:** none (planning artifact).
+
+### `23a3b5d` fix(etl): isolate legacy fixture onto throwaway schema (FU-1)
+- **What:** the fixture installer routes to a dedicated `legacy_fixture`
+  connection / `*_fixture` schema with a hard name-guard before any `DROP`; the
+  `legacy` connection stays read-only.
+- **Why:** make it structurally impossible for the dirty-data fixture installer to
+  drop tables in the authoritative legacy dump (it had clobbered 6 once).
+- **Addresses:** FU-1; read-only-legacy invariant. ADR-007.
+- **Tests:** 55 green maintained (fixture/profiler tests repointed at
+  `legacy_fixture`).
+
+---
+
+## Slice 0 — Foundation Platform & Migration Harness  *(merged to `develop`)*
+
+### `1caac93` feat(slice-0): foundation platform & migration harness
+- **What:** the shared platform every later slice consumes — Tenancy
+  (`TenantContext`, `TenantScope`, `schools`/`academic_years`), RBAC
+  (spatie, deny-by-default Gate, `BasePolicy`, 9 seeded roles), Audit (append-only
+  `audit_logs` with old→new diff; `auth_events`), Sequence service (locked cursor
+  + ledger), Money value object (integer minor units), Notifications (queued,
+  channel adapters), Queue/scheduler (one authenticated cron), ETL harness
+  (read-only legacy, Extractor/Transformer/Loader, data-quality profiler,
+  quarantine, reconciliation), Livewire UI shell.
+- **Why:** establish the primitives and invariants once so business slices build
+  on them and never re-implement cross-cutting concerns.
+- **Addresses:** B.1 invariants wholesale; D-1 (FKs), D-2 (sequences → ADR-002),
+  S-1/S-3/S-5/S-7 (auth/secrets/authz), B.8 (idempotent seeders). ADR-001/002.
+- **Tests:** 0 → **55** (tenancy, RBAC, audit, sequence concurrency [forked],
+  money, notifications, queue/scheduler, ETL profiler).
+
+### `2ae34aa` chore: ignore .env.testing and env variants (no secrets in source)
+- **What / Why:** keep all env files out of version control; only `.env.example`
+  documents keys. **Addresses:** B.1 (no secrets in source / S-5). **Tests:** n/a.
+
+### `0bfef90` chore: Laravel 12 baseline (pre-Slice-0)
+- **What / Why:** clean Laravel 12 skeleton before any platform work. **Tests:** n/a.

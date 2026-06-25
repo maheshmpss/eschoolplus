@@ -97,6 +97,12 @@ Every PR must pass all five. A gate fails closed: any unchecked **must** item bl
 - Tests green in CI; coverage of the slice's critical paths meets B.7.
 - Docs updated: module README, API contract (if touched), and the field-mapping dictionary marked "migrated + reconciled".
 - Status board updated; any deferred items moved to the backlog with a reason (not silently dropped).
+- **Living docs current (sixth checklist item — a slice is not done until its docs are):**
+  - a `docs/CHANGELOG.md` entry for the slice/commit-group (what · why · invariant/finding addressed · test delta);
+  - `docs/ARCHITECTURE.md` updated when primitives, modules, or boundaries change;
+  - an **ADR** in `docs/DECISIONS/` for every non-obvious decision the slice made;
+  - `docs/GLOSSARY.md` extended for any new legacy→new term lineage.
+  - The canonical checklist lives in the repo-root `CLAUDE.md`.
 
 ## A.5 Git & branching
 

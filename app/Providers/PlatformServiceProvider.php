@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Identity\Access\Console\ReconcileGrantsCommand;
 use App\Support\Audit\Listeners\AuthEventSubscriber;
 use App\Support\Etl\Console\FieldMapCommand;
 use App\Support\Etl\Console\InstallLegacySampleCommand;
@@ -85,6 +86,7 @@ class PlatformServiceProvider extends ServiceProvider
                 ProfileLegacyCommand::class,
                 FieldMapCommand::class,
                 InstallLegacySampleCommand::class,
+                ReconcileGrantsCommand::class,
             ]);
         }
     }

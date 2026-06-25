@@ -35,6 +35,11 @@ beforeEach(function () {
             return 'users';
         }
 
+        public function connectionName(): string
+        {
+            return 'legacy_fixture';
+        }
+
         protected function orderColumn(): ?string
         {
             return 'user_id';
@@ -104,7 +109,7 @@ it('is idempotent and re-runnable without duplicating rows', function () {
 it('reconciles row counts between legacy and target', function () {
     (new EtlPipeline($this->extractor, $this->transformer, $this->loader))->run('test-run', recordKeyField: 'user_id');
 
-    $report = (new ReconciliationReporter)->rowCount('users', 'staging_users');
+    $report = (new ReconciliationReporter('legacy_fixture'))->rowCount('users', 'staging_users');
 
     expect($report['legacy'])->toBe(3)
         ->and($report['target'])->toBe(2)

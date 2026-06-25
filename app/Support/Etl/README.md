@@ -7,7 +7,7 @@ is the only sanctioned path that writes migrated data into the target.
 ## Commands
 
 ```bash
-php artisan etl:install-legacy-sample   # build the dev/test legacy fixture (writable seed conn)
+php artisan etl:install-legacy-sample   # build the dev/test legacy fixture (writable legacy_fixture conn → throwaway *_fixture schema; refuses non-*_fixture targets)
 php artisan etl:profile                 # data-quality report → storage/app/private/etl/*.{json,md}
 php artisan etl:field-map <table>       # scaffold a field-mapping dictionary entry from the live schema
 ```

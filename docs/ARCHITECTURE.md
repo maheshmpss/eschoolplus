@@ -36,6 +36,7 @@ app/
 └── Domain/                  # business slices (one folder per bounded context)
     └── Identity/            # Slice 1 — identity, access & organisation
         ├── Access/          # permission catalogue, role derivation, reconciliation
+        ├── Auth/            # API token auth (issuance, lockout, HTTP surface)
         └── Etl/             # identity load + post-load verification commands
 ```
 
@@ -117,6 +118,16 @@ their primitive (`App\Support\Tenancy\Models\{School,AcademicYear}`).
   credentials with forced reset — **built now, load gated to Slice 2**.
 - `LegacyValueCleaner`: exposes the ETL clean/parse helpers to the loader.
 
+### Auth — API token authentication (ADR-008)
+- `/api/v1/auth/*` (`routes/api.php`): login (per-device token + expiry), refresh
+  (rotates), logout (revokes), me. Thin `Http\Controllers\AuthController` over an
+  `IssueDeviceToken` action; `Http\Requests\LoginRequest` validates.
+- `LoginThrottle`: per-`(username, ip)` lockout (429 + `Lockout` event) behind a
+  coarse per-IP `throttle:login` limiter (`bootstrap/app.php`).
+- Username login with a uniform `401` (no enumeration); login/logout/failed/
+  lockout flow through the framework auth events into `auth_events` via the
+  Slice-0 `AuthEventSubscriber`. Config in `config/auth.php` (`api.*`).
+
 ## 5. Data flow & boundaries
 
 ```
@@ -135,8 +146,8 @@ their primitive (`App\Support\Tenancy\Models\{School,AcademicYear}`).
 
 ## 6. Testing & gates
 
-- `composer ci` = `pint --test` + `phpstan` (L5) + `pest`. Current suite: **87
-  tests / 463 assertions**.
+- `composer ci` = `pint --test` + `phpstan` (L5) + `pest`. Current suite: **97
+  tests / 505 assertions**.
 - Tests run on **real MySQL 8** (the sequence concurrency test needs genuine row
   locks; the migration proofs read the real legacy DB read-only, skipping if
   unreachable).

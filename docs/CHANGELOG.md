@@ -12,6 +12,21 @@ from the Blueprint; `FU-n` = cross-slice follow-up; `ADR-n` = decision record.
 
 ## Slice 1 — Identity, Access & Organisation  *(branch `feature/slice-1-identity-access-org`)*
 
+### (pending) feat(slice-1): API token authentication (B.5)
+- **What:** `/api/v1/auth/*` on Sanctum — per-device token issuance with explicit
+  expiry, refresh (rotates the presented token), logout (revokes), and `me`.
+  `LoginThrottle` adds a per-`(username, ip)` lockout (5/60s → 429 + Retry-After +
+  `Lockout` event) behind a coarse per-IP `throttle:login`. Username login with a
+  uniform `401` (no enumeration). Login/logout/failed/lockout dispatch the auth
+  events captured into `auth_events`.
+- **Why:** Slice 1's required API-auth scope (B.5) — staff/mobile clients need
+  tokens, lockout, and auditable auth; Slice 1 is not done without it.
+- **Addresses:** B.5 (versioned API, per-device tokens, expiry, rate-limit,
+  lockout); B.1#10 (structured auth events); S-1 (brute-force lockout); B.1#12
+  (Form Request validation). ADR-008; builds on ADR-005 (username credential).
+- **Tests:** +10 (`AuthTokenTest`: issue, per-device replace, expiry, refresh,
+  logout, invalid/inactive uniform 401, lockout, structured-event capture).
+
 ### `4d00f0d` feat(slice-1): live identity load + post-load reconciliation (zero drift)
 - **What:** idempotent `identity:load-slice1` loads boards (3→2, ICSE de-duped),
   designations (25), schools (34→7, per-year collapse), 252 users (+249

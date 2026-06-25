@@ -114,4 +114,20 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | API token authentication (Slice 1 / B.5)
+    |--------------------------------------------------------------------------
+    |
+    | Per-device Sanctum tokens with an explicit expiry, plus a per-(username,ip)
+    | lockout after repeated failures. Tuned conservatively; override via env.
+    |
+    */
+
+    'api' => [
+        'token_ttl_minutes' => (int) env('API_TOKEN_TTL_MINUTES', 1440), // 24h
+        'max_attempts' => (int) env('API_MAX_LOGIN_ATTEMPTS', 5),
+        'lockout_seconds' => (int) env('API_LOCKOUT_SECONDS', 60),
+    ],
+
 ];

@@ -17,3 +17,4 @@ re-litigating a settled call.
 | [ADR-005](ADR-005-username-is-the-credential.md) | Username is the unique credential; legacy email is not | 1 |
 | [ADR-006](ADR-006-multi-school-primary-school.md) | Multi-school users get a primary school, full membership deferred | 1 |
 | [ADR-007](ADR-007-legacy-fixture-schema-isolation.md) | The dirty-data fixture lives in a throwaway `*_fixture` schema | 1 (FU-1) |
+| [ADR-008](ADR-008-api-token-auth.md) | Per-device Sanctum tokens, username login, lockout, structured events | 1 |

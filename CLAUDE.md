@@ -16,6 +16,7 @@ the source of truth until each domain is cut over.
 - **Plan, gates, invariants:** `docs/eSchoolPlus_Master_Implementation_Plan.md`
 - **How it works now:** `docs/ARCHITECTURE.md`
 - **Decisions:** `docs/DECISIONS/` (ADRs) · **History:** `docs/CHANGELOG.md` · **Vocabulary:** `docs/GLOSSARY.md`
+- **Product values:** `docs/PRODUCT_PRINCIPLES.md` (what we build & how we treat the school's data)
 
 ## Posture: invariants firm, everything else flexible for quality
 

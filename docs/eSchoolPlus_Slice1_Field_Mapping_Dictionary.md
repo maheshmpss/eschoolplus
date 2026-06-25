@@ -3,9 +3,24 @@
 **Slice:** 1 — Identity, Access & Organisation
 **Companion to:** Modernization Blueprint + Master Implementation Plan (Part F.3)
 **Purpose:** the legacy→target, column-by-column migration contract for Slice 1. Satisfies the slice's **Definition of Ready** (A.3). Claude Code executes against this through the ETL harness; reviewers check migrated data against it at the Acceptance gate.
-**Status:** Draft for review — _one section per legacy table._
+**Status:** 🟢 **Partially executed — identity + access loaded & reconciled (2026-06-25).** _One section per legacy table._
 
 > **Planning artifact.** This document maps columns and records transforms/decisions. It contains **no** migration code. The actual migrations and ETL loaders are produced by Claude Code per the Master Plan, inside the five gates.
+
+### Load status (2026-06-25)
+
+| Legacy table → target | Status | Result |
+| --- | --- | --- |
+| `board` → `boards` | ✅ migrated + reconciled | 3 → 2 (ICSE de-duped) |
+| `designation_master` → `designations` | ✅ migrated + reconciled | 25 |
+| `school_master` → `schools` | ✅ migrated + reconciled | 34 → 7 (per-year rows collapsed) |
+| `users` → `users` (+ `staff_profiles`) | ✅ migrated + reconciled | 252 users, 249 staff profiles; bcrypt carried, `password_text` dropped |
+| Role derivation (§5c/§4a) + permission catalogue (§6–8) | ✅ migrated + reconciled | 251 roles assigned, 1 no-role; **0 drift** (post-load proof: 252/252 match, 0 escalation, 0 loss) |
+| `years_master` → `academic_years` | ☐ deferred | not required for identity load; avoids `is_current` conflict (separate step) |
+| `externaluser_master`, `user_authorisations` (16 unresolved) | ◐ deferred to Slice 2 | mapping logic built + reconciled; load gated |
+| `username_password_student` → credentials | ◐ gated to Slice 2 | hasher built + tested; load blocked until `students` exists |
+
+Flagged/quarantined users for school sign-off: see **`eSchoolPlus_Slice1_Quarantine_Review.md`** (defaults stand until answered).
 
 ---
 

@@ -27,3 +27,6 @@ Thumbs.db
 .env.testing
 .env.*
 !.env.example
+
+# Real legacy DB dump + source — PII, never commit
+legacy-backup/

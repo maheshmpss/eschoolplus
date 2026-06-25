@@ -29,6 +29,21 @@ final class Roles
 
     public const STUDENT = 'Student';
 
+    /**
+     * Generic constrained staff (Slice 1, OQ-4): the safe landing for internal
+     * users whose legacy designation does not map cleanly to a specific role
+     * (e.g. clerical titles) and for blank/NULL-designation users who are
+     * quarantined with no domain permissions until reviewed.
+     */
+    public const STAFF = 'Staff';
+
+    /**
+     * External users (Slice 1, OQ-3): the role exists and its grant-mapping
+     * machinery is built now, but the legacy `externaluser_master` grants and
+     * the external identities themselves are loaded with Slice 2.
+     */
+    public const EXTERNAL_USER = 'External User';
+
     /** @return list<string> */
     public static function all(): array
     {
@@ -40,6 +55,8 @@ final class Roles
             self::TEACHER,
             self::ADMISSION_CLERK,
             self::STORE_MANAGER,
+            self::STAFF,
+            self::EXTERNAL_USER,
             self::PARENT,
             self::STUDENT,
         ];

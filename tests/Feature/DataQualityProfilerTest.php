@@ -7,14 +7,14 @@ use App\Support\Etl\Profiling\ProfileConfig;
 use Illuminate\Support\Facades\Artisan;
 
 /*
-| The profiler reads the read-only legacy connection. The fixture is built once
-| via the writable seed connection (no RefreshDatabase — legacy is a separate
-| database the app only ever reads).
+| The profiler reads the throwaway `legacy_fixture` schema here (NOT the real
+| `legacy` dump). The fixture is built once via the writable `legacy_fixture`
+| connection (no RefreshDatabase — the fixture lives in its own database).
 */
 
 beforeEach(function () {
     Artisan::call('etl:install-legacy-sample');
-    $this->report = (new DataQualityProfiler)->profile(ProfileConfig::eschoolplus());
+    $this->report = (new DataQualityProfiler('legacy_fixture'))->profile(ProfileConfig::eschoolplus());
 });
 
 it('reports table volumes', function () {

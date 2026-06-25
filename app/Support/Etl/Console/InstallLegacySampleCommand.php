@@ -6,12 +6,18 @@ namespace App\Support\Etl\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Builds a small but representative legacy fixture in the `eschoolplus_legacy`
- * database via the writable `legacy_seed` connection (dev/test only — the app's
- * own `legacy` connection stays read-only).
+ * Builds a small but representative legacy fixture in a SEPARATE, throwaway
+ * schema (default `eschoolplus_legacy_fixture`) via the writable
+ * `legacy_fixture` connection (dev/test only — the app's own `legacy`
+ * connection stays read-only and points at the real legacy dump).
+ *
+ * SAFETY (FU-1): this command issues DROP TABLE, so it refuses to run unless its
+ * target schema name ends in `_fixture`. That hard-stop makes it impossible to
+ * drop tables in the authoritative legacy database, which it must never touch.
  *
  * The fixture deliberately reproduces the dirt the Blueprint found — a varchar
  * tenancy key, plaintext passwords, per-year duplicate students, a latin1
@@ -20,13 +26,34 @@ use Illuminate\Support\Facades\DB;
  */
 final class InstallLegacySampleCommand extends Command
 {
-    protected $signature = 'etl:install-legacy-sample {--connection=legacy_seed}';
+    protected $signature = 'etl:install-legacy-sample {--connection=legacy_fixture}';
 
-    protected $description = 'Install the representative (dirty) legacy sample database for ETL profiling demos/tests';
+    protected $description = 'Install the representative (dirty) legacy sample database into a throwaway *_fixture schema for ETL profiling demos/tests';
 
     public function handle(): int
     {
-        $db = DB::connection($this->option('connection'));
+        $connection = (string) $this->option('connection');
+
+        $schema = (string) Config::get("database.connections.{$connection}.database");
+
+        // Hard stop: never let the fixture installer (which DROPs tables) run
+        // against anything but a dedicated throwaway schema. This is the FU-1
+        // guard that protects the real legacy dump.
+        if (! str_ends_with($schema, '_fixture')) {
+            $this->error(
+                "Refusing to run: connection '{$connection}' targets schema '{$schema}', ".
+                "whose name does not end in '_fixture'. The fixture installer issues DROP TABLE ".
+                'and must only ever touch a throwaway *_fixture schema.'
+            );
+
+            return self::FAILURE;
+        }
+
+        if (! $this->ensureSchemaExists($connection, $schema)) {
+            return self::FAILURE;
+        }
+
+        $db = DB::connection($connection);
 
         $this->buildSchoolMaster($db);
         $this->buildUsers($db);
@@ -38,6 +65,55 @@ final class InstallLegacySampleCommand extends Command
         $this->info('Legacy sample installed into '.$db->getDatabaseName().'.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Make sure the throwaway fixture schema exists, creating it if the seed
+     * user is privileged enough. If the schema is already present we proceed; if
+     * it is missing and cannot be created, we stop with the exact remediation a
+     * DBA needs (the seed user often holds rights only on pre-created schemas).
+     */
+    private function ensureSchemaExists(string $connection, string $schema): bool
+    {
+        $serverConnection = $connection.'__server';
+
+        // A copy of the connection config with no database selected, so we can
+        // issue CREATE DATABASE / check existence at the server level.
+        Config::set(
+            "database.connections.{$serverConnection}",
+            ['database' => null] + (array) Config::get("database.connections.{$connection}")
+        );
+
+        try {
+            $server = DB::connection($serverConnection);
+
+            $exists = $server->selectOne(
+                'SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?',
+                [$schema]
+            ) !== null;
+
+            if (! $exists) {
+                $server->statement(
+                    "CREATE DATABASE IF NOT EXISTS `{$schema}` ".
+                    'CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+                );
+                $this->info("Created throwaway fixture schema `{$schema}`.");
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            $this->error(
+                "Fixture schema `{$schema}` is missing and could not be created: {$e->getMessage()}\n".
+                "Ask a DBA to provision it once (the seed user lacks CREATE DATABASE):\n".
+                "  CREATE DATABASE `{$schema}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n".
+                "  GRANT ALL PRIVILEGES ON `{$schema}`.* TO '<seed_user>'@'<host>';"
+            );
+
+            return false;
+        } finally {
+            DB::purge($serverConnection);
+            Config::offsetUnset("database.connections.{$serverConnection}");
+        }
     }
 
     private function buildSchoolMaster(ConnectionInterface $db): void

@@ -93,17 +93,21 @@ return [
         ],
 
         /*
-        | Writable connection to the legacy schema, used ONLY by the dev/test
-        | fixture installer (etl:install-legacy-sample). The application never
-        | uses this — runtime ETL goes exclusively through 'legacy' (read-only).
+        | Writable connection to a SEPARATE, throwaway fixture schema used ONLY by
+        | the dev/test fixture installer (etl:install-legacy-sample). It must point
+        | at its own schema — distinct from the real legacy dump on 'legacy' — whose
+        | name ends in `_fixture`; the installer hard-stops otherwise (FU-1), so it
+        | can never DROP TABLE against the authoritative legacy data. The
+        | application never uses this — runtime ETL goes exclusively through
+        | 'legacy' (read-only).
         */
-        'legacy_seed' => [
+        'legacy_fixture' => [
             'driver' => 'mysql',
-            'host' => env('LEGACY_DB_HOST', '127.0.0.1'),
-            'port' => env('LEGACY_DB_PORT', '3306'),
-            'database' => env('LEGACY_DB_DATABASE', 'eschoolplus_legacy'),
-            'username' => env('LEGACY_SEED_DB_USERNAME', 'root'),
-            'password' => env('LEGACY_SEED_DB_PASSWORD', ''),
+            'host' => env('LEGACY_FIXTURE_DB_HOST', env('LEGACY_DB_HOST', '127.0.0.1')),
+            'port' => env('LEGACY_FIXTURE_DB_PORT', env('LEGACY_DB_PORT', '3306')),
+            'database' => env('LEGACY_FIXTURE_DB_DATABASE', 'eschoolplus_legacy_fixture'),
+            'username' => env('LEGACY_FIXTURE_DB_USERNAME', 'forge'),
+            'password' => env('LEGACY_FIXTURE_DB_PASSWORD', ''),
             'charset' => 'utf8mb4',
             'collation' => 'utf8mb4_unicode_ci',
             'prefix' => '',

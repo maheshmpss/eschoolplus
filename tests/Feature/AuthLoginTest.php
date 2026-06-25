@@ -26,10 +26,27 @@ it('seeds a super admin with the Super Admin role', function () {
         ->and($admin->isSuperAdmin())->toBeTrue();
 });
 
-it('lets the seeded super admin log in (DoD)', function () {
+it('lets the seeded super admin log in by email (DoD)', function () {
     Livewire::test(Login::class)
-        ->set('email', $this->email)
+        ->set('credential', $this->email)
         ->set('password', $this->password)
+        ->call('authenticate')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('dashboard'));
+
+    $this->assertAuthenticated();
+});
+
+it('lets a user log in by username', function () {
+    User::factory()->create([
+        'username' => 'jdoe',
+        'password' => 'secret-123',
+        'is_active' => true,
+    ]);
+
+    Livewire::test(Login::class)
+        ->set('credential', 'jdoe')
+        ->set('password', 'secret-123')
         ->call('authenticate')
         ->assertHasNoErrors()
         ->assertRedirect(route('dashboard'));
@@ -39,7 +56,7 @@ it('lets the seeded super admin log in (DoD)', function () {
 
 it('records a structured login auth event', function () {
     Livewire::test(Login::class)
-        ->set('email', $this->email)
+        ->set('credential', $this->email)
         ->set('password', $this->password)
         ->call('authenticate');
 
@@ -48,10 +65,10 @@ it('records a structured login auth event', function () {
 
 it('rejects a wrong password and records a failed auth event', function () {
     Livewire::test(Login::class)
-        ->set('email', $this->email)
+        ->set('credential', $this->email)
         ->set('password', 'wrong-password')
         ->call('authenticate')
-        ->assertHasErrors('email');
+        ->assertHasErrors('credential');
 
     $this->assertGuest();
     expect(AuthEvent::where('event_type', AuthEvent::FAILED)->exists())->toBeTrue();
@@ -61,14 +78,20 @@ it('refuses login for an inactive user', function () {
     $user = User::factory()->create(['is_active' => false, 'password' => bcrypt('secret')]);
 
     Livewire::test(Login::class)
-        ->set('email', $user->email)
+        ->set('credential', $user->email)
         ->set('password', 'secret')
         ->call('authenticate')
-        ->assertHasErrors('email');
+        ->assertHasErrors('credential');
 
     $this->assertGuest();
 });
 
 it('redirects guests away from the dashboard', function () {
     $this->get('/dashboard')->assertRedirect('/login');
+});
+
+it('sends the root route to login for guests and the dashboard for authenticated users', function () {
+    $this->get('/')->assertRedirect(route('login'));
+
+    $this->actingAs(User::factory()->create())->get('/')->assertRedirect(route('dashboard'));
 });

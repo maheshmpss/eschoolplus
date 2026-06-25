@@ -31,29 +31,33 @@ final class IssueDeviceToken
     public function __construct(private readonly LoginThrottle $throttle) {}
 
     /**
-     * Authenticate a username/password and issue a token for the named device.
+     * Authenticate a credential (email or username) + password and issue a token
+     * for the named device.
      *
      * @return array<string, mixed>
      *
      * @throws InvalidCredentialsException
      * @throws ThrottleRequestsException
      */
-    public function issue(Request $request, string $username, string $password, string $device): array
+    public function issue(Request $request, string $credential, string $password, string $device): array
     {
         $ip = (string) $request->ip();
 
-        $this->throttle->ensureNotLocked($request, $username, $ip);
+        $this->throttle->ensureNotLocked($request, $credential, $ip);
 
-        $user = User::query()->where('username', $username)->first();
+        // Resolve deterministically: an email-shaped credential matches the email
+        // column, anything else the username column (avoids cross-column ambiguity).
+        $field = filter_var($credential, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+        $user = User::query()->where($field, $credential)->first();
 
         if ($user === null || ! $user->is_active || ! Hash::check($password, (string) $user->password)) {
-            event(new Failed(self::GUARD, $user, ['username' => $username]));
-            $this->throttle->recordFailure($username, $ip);
+            event(new Failed(self::GUARD, $user, ['username' => $credential]));
+            $this->throttle->recordFailure($credential, $ip);
 
             throw new InvalidCredentialsException;
         }
 
-        $this->throttle->clear($username, $ip);
+        $this->throttle->clear($credential, $ip);
 
         return $this->mint($user, $device, fireLogin: true);
     }

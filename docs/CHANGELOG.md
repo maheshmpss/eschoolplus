@@ -12,6 +12,23 @@ from the Blueprint; `FU-n` = cross-slice follow-up; `ADR-n` = decision record.
 
 ## Slice 1 — Identity, Access & Organisation  *(branch `feature/slice-1-identity-access-org`)*
 
+### (pending) fix(auth): login accepts email OR username
+- **What:** both the web login (`Livewire\Auth\Login`) and `POST /api/v1/auth/login`
+  now take a single `credential` field resolved against email **or** username (an
+  email-shaped value matches the email column, otherwise username). `LoginRequest`
+  and the login form updated accordingly.
+- **Why:** username is the canonical credential (many users' emails migrated as
+  NULL), but users with a unique email should be able to use either.
+- **Addresses:** ADR-005 (reconciled to "email or username").
+- **Tests:** +3 (API by-email/by-username; web by-username) — login paths proven
+  for both identifiers, both surfaces.
+
+### (pending) fix(web): root route redirects; remove stock welcome page
+- **What:** `/` now redirects authenticated users to `dashboard` and guests to
+  `login`; deleted the default `welcome.blade.php`.
+- **Why:** no public landing page in an internal ERP; `/` should route by auth state.
+- **Tests:** +1 (root redirects guest→login, authenticated→dashboard).
+
 ### (pending) feat(slice-1): API token authentication (B.5)
 - **What:** `/api/v1/auth/*` on Sanctum — per-device token issuance with explicit
   expiry, refresh (rotates the presented token), logout (revokes), and `me`.

@@ -29,24 +29,24 @@ final class LoginThrottle
         return (int) config('auth.api.lockout_seconds', 60);
     }
 
-    private function key(string $username, string $ip): string
+    private function key(string $credential, string $ip): string
     {
-        return 'login:'.sha1(mb_strtolower(trim($username)).'|'.$ip);
+        return 'login:'.sha1(mb_strtolower(trim($credential)).'|'.$ip);
     }
 
     /**
-     * Throw (429) if this username/ip is already locked out. Fires the Lockout
+     * Throw (429) if this credential/ip is already locked out. Fires the Lockout
      * event so the block is recorded as a structured auth event.
      */
-    public function ensureNotLocked(Request $request, string $username, string $ip): void
+    public function ensureNotLocked(Request $request, string $credential, string $ip): void
     {
-        if (! RateLimiter::tooManyAttempts($this->key($username, $ip), $this->maxAttempts())) {
+        if (! RateLimiter::tooManyAttempts($this->key($credential, $ip), $this->maxAttempts())) {
             return;
         }
 
         event(new Lockout($request));
 
-        $seconds = RateLimiter::availableIn($this->key($username, $ip));
+        $seconds = RateLimiter::availableIn($this->key($credential, $ip));
 
         throw new ThrottleRequestsException(
             "Too many login attempts. Retry in {$seconds} seconds.",
@@ -55,15 +55,15 @@ final class LoginThrottle
         );
     }
 
-    /** Record one failed attempt against the username/ip pair. */
-    public function recordFailure(string $username, string $ip): void
+    /** Record one failed attempt against the credential/ip pair. */
+    public function recordFailure(string $credential, string $ip): void
     {
-        RateLimiter::hit($this->key($username, $ip), $this->decaySeconds());
+        RateLimiter::hit($this->key($credential, $ip), $this->decaySeconds());
     }
 
     /** Clear the counter after a successful login. */
-    public function clear(string $username, string $ip): void
+    public function clear(string $credential, string $ip): void
     {
-        RateLimiter::clear($this->key($username, $ip));
+        RateLimiter::clear($this->key($credential, $ip));
     }
 }

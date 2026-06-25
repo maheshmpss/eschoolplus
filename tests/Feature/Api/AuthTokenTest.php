@@ -16,6 +16,7 @@ beforeEach(function () {
 
     $this->user = User::factory()->create([
         'username' => 'ravi',
+        'email' => 'ravi@example.com',
         'password' => 'secret-123',
         'is_active' => true,
     ]);
@@ -25,7 +26,7 @@ beforeEach(function () {
 function login(array $overrides = []): TestResponse
 {
     return test()->postJson('/api/v1/auth/login', array_merge([
-        'username' => 'ravi',
+        'credential' => 'ravi',
         'password' => 'secret-123',
         'device_name' => 'pixel-7',
     ], $overrides));
@@ -57,6 +58,11 @@ it('issues a per-device token with an expiry on valid credentials', function () 
         'name' => 'pixel-7',
     ]);
     expect($this->user->tokens()->first()->expires_at)->not->toBeNull();
+});
+
+it('authenticates by email as well as by username', function () {
+    login(['credential' => 'ravi'])->assertCreated();            // username
+    login(['credential' => 'ravi@example.com'])->assertCreated(); // email
 });
 
 it('accepts the issued token on an authenticated route', function () {

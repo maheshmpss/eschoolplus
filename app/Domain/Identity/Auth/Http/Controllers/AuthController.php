@@ -26,7 +26,7 @@ final class AuthController extends Controller
     {
         $payload = $this->tokens->issue(
             $request,
-            (string) $request->string('username'),
+            (string) $request->string('credential'),
             (string) $request->string('password'),
             (string) $request->string('device_name'),
         );

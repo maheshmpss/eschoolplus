@@ -5,9 +5,12 @@ declare(strict_types=1);
 use App\Http\Controllers\System\SystemCronController;
 use App\Livewire\Auth\Login;
 use App\Livewire\Dashboard\Index as Dashboard;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+// Root sends authenticated users to their dashboard and guests to login;
+// there is no public landing/welcome page.
+Route::get('/', fn () => redirect()->route(Auth::check() ? 'dashboard' : 'login'))->name('home');
 
 /*
 | Authentication (session). CSRF is on for these web routes.

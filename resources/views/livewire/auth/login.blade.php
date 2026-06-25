@@ -2,10 +2,10 @@
     <x-ui.card title="Sign in">
         <form wire:submit="authenticate" class="space-y-4">
             <div>
-                <label for="email" class="block text-sm font-medium text-ink">Email</label>
-                <input wire:model="email" id="email" type="email" autocomplete="username" required autofocus
+                <label for="credential" class="block text-sm font-medium text-ink">Email or username</label>
+                <input wire:model="credential" id="credential" type="text" autocomplete="username" required autofocus
                     class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:ring-brand-500">
-                @error('email') <p class="mt-1 text-sm text-danger">{{ $message }}</p> @enderror
+                @error('credential') <p class="mt-1 text-sm text-danger">{{ $message }}</p> @enderror
             </div>
 
             <div>

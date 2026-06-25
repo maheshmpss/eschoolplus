@@ -14,7 +14,7 @@ re-litigating a settled call.
 | [ADR-002](ADR-002-sequence-ledger-for-receipts.md) | Gapless numbers via a locked cursor + append-only ledger | 0 |
 | [ADR-003](ADR-003-rbac-no-strict-set-equality.md) | RBAC migration proves no-loss + no-escalation, not strict set equality | 1 |
 | [ADR-004](ADR-004-role-derivation-deny-direction.md) | Role derivation is deny-direction: quarantine, never guess | 1 |
-| [ADR-005](ADR-005-username-is-the-credential.md) | Username is the unique credential; legacy email is not | 1 |
+| [ADR-005](ADR-005-username-is-the-credential.md) | Username is the canonical credential; login accepts email or username | 1 |
 | [ADR-006](ADR-006-multi-school-primary-school.md) | Multi-school users get a primary school, full membership deferred | 1 |
 | [ADR-007](ADR-007-legacy-fixture-schema-isolation.md) | The dirty-data fixture lives in a throwaway `*_fixture` schema | 1 (FU-1) |
 | [ADR-008](ADR-008-api-token-auth.md) | Per-device Sanctum tokens, username login, lockout, structured events | 1 |

@@ -10,6 +10,32 @@ from the Blueprint; `FU-n` = cross-slice follow-up; `ADR-n` = decision record.
 
 ---
 
+## Cross-cutting — Product posture
+
+### (pending) docs: adopt product-rebuild posture (Path B) + rewrite the north star
+- **What:** rewrote `docs/PRODUCT_PRINCIPLES.md` around a product north star
+  (best-in-class on speed, load time, UX, usability, capability — *not* parity);
+  added measurable Acceptance-gate targets (dashboard interactive <1s/<2.5s cold,
+  list views <500ms p95, no N+1, `(school_id, academic_year_id, …)` index shape
+  before merge, paginate-never-fully-load, queue heavy work) and an
+  enforcement section tying them to the gates. Added ADR-009 recording **Path B**:
+  legacy data is reference/seed not a migration target — design each domain schema
+  correctly, seed clean subset + synthetic demo data, dirty legacy rows become
+  import-feature test cases, ETL becomes a self-service "import existing school
+  data" onboarding feature, build multi-tenant-ready (leaning SaaS, single-install
+  = same code). Referenced PRODUCT_PRINCIPLES from CLAUDE.md's posture section.
+- **Why:** no associated school / no live install + a product-relaunch objective,
+  and the student-profiling finding (no clean legacy student key: `txtGRNO` ~99%
+  empty, `numGRNO` ~34% missing & school-scoped, `numStudentID` ~15% missing &
+  many-to-many, ~6k junk rows) means faithful migration would contort correct
+  schemas around dirty data nobody is asking us to preserve.
+- **Addresses:** product north star; supersedes the "faithful migration" stance.
+  The 12 engineering invariants (B.1) remain firm — Path B relaxes fidelity to
+  legacy data, never a correctness invariant. ADR-009.
+- **Tests:** none (docs-only). Slices 0/1 unaffected; ADRs 001–008 stand.
+
+---
+
 ## Slice 1 — Identity, Access & Organisation  *(branch `feature/slice-1-identity-access-org`)*
 
 ### (pending) fix(auth): login accepts email OR username

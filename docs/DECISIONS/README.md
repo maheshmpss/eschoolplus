@@ -18,3 +18,4 @@ re-litigating a settled call.
 | [ADR-006](ADR-006-multi-school-primary-school.md) | Multi-school users get a primary school, full membership deferred | 1 |
 | [ADR-007](ADR-007-legacy-fixture-schema-isolation.md) | The dirty-data fixture lives in a throwaway `*_fixture` schema | 1 (FU-1) |
 | [ADR-008](ADR-008-api-token-auth.md) | Per-device Sanctum tokens, username login, lockout, structured events | 1 |
+| [ADR-009](ADR-009-product-rebuild-posture.md) | Product-rebuild posture (Path B): legacy data is reference, not a migration target | cross-cutting |

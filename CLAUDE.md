@@ -28,6 +28,16 @@ real data contradicts the plan, **surface the finding** (ADR + flagged artifact)
 and do the right thing — don't silently work around it, and don't bend an
 invariant to make a plan step fit.
 
+**Product north star (read `docs/PRODUCT_PRINCIPLES.md`).** This is a **product
+relaunch we own**, not a faithful migration for a client — best-in-class on speed,
+load time, UX, usability, and capability. "Matches the old system" is **not** an
+acceptance criterion. Legacy data is a **test corpus and feature reference, not a
+fidelity target** (Path B — ADR-009). The product principles set measurable
+Acceptance-gate targets (dashboard <1s, list views <500ms p95, no N+1, indexed
+hot paths) and the multi-tenant / self-service / capability bar. The 12 invariants
+below stay firm regardless — Path B relaxes fidelity to legacy data, never a
+correctness invariant.
+
 ## The 12 engineering invariants (the constitution — Master Plan B.1)
 
 Each is derived from a legacy Critical/High finding it eliminates. Every review

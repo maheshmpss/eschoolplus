@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Identity\Access\Console\AnalyzeExternalGrantsCommand;
 use App\Domain\Identity\Access\Console\ReconcileGrantsCommand;
 use App\Domain\Identity\Etl\Console\LoadIdentityCommand;
 use App\Domain\Identity\Etl\Console\LoadStudentCredentialsCommand;
@@ -90,6 +91,7 @@ class PlatformServiceProvider extends ServiceProvider
                 FieldMapCommand::class,
                 InstallLegacySampleCommand::class,
                 ReconcileGrantsCommand::class,
+                AnalyzeExternalGrantsCommand::class,
                 LoadIdentityCommand::class,
                 VerifyLoadCommand::class,
                 LoadStudentCredentialsCommand::class,

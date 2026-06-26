@@ -10,6 +10,86 @@ from the Blueprint; `FU-n` = cross-slice follow-up; `ADR-n` = decision record.
 
 ---
 
+## Slice 2 — Student Information  *(branch `feature/slice-2-student-information`)*
+
+### (pending) feat(slice-2): legacy import + deferred credential load (post-halt)
+- **What:** after halt-(a) sign-off (identity model + reason codes confirmed;
+  GR-less → quarantine; cross-school → split; parent/student grants deferred),
+  built and ran the import + deferred loads:
+  - **`students:import-legacy`** — clean-path collapse + quarantine + reconcile.
+    Dry-run against real `student_master` (halt-b evidence) then the idempotent
+    **live load**: `39,394 = 26,097 imported + 7,303 quarantined + 5,994 junk`,
+    → **7,226 students + 25,962 enrolments** (26,097 clean rows; 135 same-student-
+    same-year duplicate rows collapsed by the `(school, year, student)` unique
+    constraint) + satellites (14,429 guardians, 7,182 addresses, 4,685 medical,
+    3,274 transport). **0 duplicate GRs, 0 orphaned enrolments** (verified). The
+    importer normalises/fits every dirty field
+    (free-text blood groups → codes; junk heights clamped; `txtAddress` vs split
+    columns; `mode_of_transport` vs always-zero `blBusFacility`) so one bad value
+    never aborts the load.
+  - **`identity:load-student-credentials`** — the deferred Slice-1 load, now
+    executable: resolve legacy `numStudentID` → student, **hash** password +
+    parent_password, force `must_reset`; deny-direction quarantine for
+    no-student / cross-school-ambiguous / duplicate-username; plaintext never
+    stored, even in quarantine payloads (B.1#1). Dry-run reconciles
+    **7,953 = 2,261 loaded + 5,692 quarantined** (4,185 no-student, 1,507
+    cross-school-ambiguous) — credentials resolve by `numStudentID`, which is
+    many-to-many, so only unambiguous single matches load.
+  - **`identity:analyze-external-grants`** (read-only) — presents the
+    `externaluser_master` privilege expansion (**253 permissions to mint** for
+    232 resolvable users; 87 unresolved) for review; **no grant written**
+    (halt-point 1: minting permissions needs sign-off).
+- **Why:** Slice 2 data-migration crux + the two deferred Slice-1 loads gated to
+  "now that students exist".
+- **Addresses:** D-3 collapse; B.1#1 (credential hashing); E.2 (quarantine, never
+  guess); halt-points 1 & 2. ADR-010/011/013.
+- **Tests:** +13 (import collapse/cross-school/quarantine/reconcile/dry-run/idempotency;
+  credential hashing/deny-direction/plaintext-never-stored/reconcile).
+- **Halts:** (b) dry-run + reconciliation diff reviewed before the live loads;
+  external-grant load **presented, not written** (halt-point 1).
+
+### (pending, build-to-halt-a) feat(slice-2): student identity, schema, demo-seed, field permissions
+- **What:** built the Students domain (`App\Domain\Students`) up to the import
+  halt point:
+  - **Schema** (10 reversible migrations, utf8mb4/InnoDB): `students` (canonical
+    identity — surrogate `id` + `UNIQUE(school_id, gr_number)`, nullable GR,
+    school-left lifecycle, `legacy_*` lineage), `student_enrolments` (per-year
+    facts: student × year × std × div × roll, collapse + roll uniqueness
+    constraints, hot `(school_id, academic_year_id, std, div)` index), and focused
+    `student_guardians`/`contacts`/`addresses`/`documents`/`medical`/
+    `transport_assignments`, plus `student_credentials` (hash-only) and
+    `student_field_permissions`. FKs everywhere (cascade on student, restrict on
+    school/year).
+  - **Models + factories** consuming the platform tenancy/audit concerns.
+  - **Demo-seed harness** (`DemoDataGenerator` + `students:seed-demo`):
+    configurable, idempotent, deterministic, tenant-scoped synthetic data at
+    production scale (measured ~30k students + ~91k enrolments in ~22s); the perf
+    test bed for the speed targets (ADR-012).
+  - **StudentPolicy** (deny-by-default, maps to existing Slice-1 catalogue
+    permissions — no new permissions minted) + **StudentFieldGate** (ports legacy
+    `student_fields_user_validation` field-level edit as a refinement on RBAC).
+  - **Drafted for halt-a review:** identity model (ADR-010), cross-school split
+    (ADR-011), demo-seed-as-asset (ADR-012), import quarantine reason-code scheme
+    + reconciliation projection (ADR-013).
+- **Why:** Slice 2 objective — one canonical student identity, normalise the god
+  table (Path B / ADR-009). Live profiling of `student_master` (39,394 rows)
+  grounds the design: 26,097 clean rows → 7,226 identities (3.61 rows/student),
+  7,303 quarantine-for-review, 5,994 junk — all reconciled.
+- **Addresses:** B.1#9 (year as dimension), B.1#4 (FKs), B.1#1 (hash-only creds),
+  B.1#2 (field perms refine RBAC, never replace), B.1#5 (DECIMAL income), B.1#6
+  (GR via SequenceService), D-3 (per-year duplication), D-4 (float roll → int).
+  ADR-010/011/012/013.
+- **Tests:** +31 (schema/FK, GR uniqueness constraint, per-year & roll uniqueness,
+  tenant isolation on all 10 tables, StudentPolicy authz, StudentFieldGate,
+  demo-seed validity + deterministic idempotency). Suite **100 → 131**, full gate
+  green (Pint, Larastan L5, Pest). Import-collapse/quarantine/reconciliation and
+  the deferred credential/external-grant loads follow the two halts.
+- **Halt points:** (a) identity model + quarantine reason-code scheme presented
+  **before** the import load; (b) dry-run + reconciliation diff **before** the
+  deferred real credential/external-grant load.
+
+---
+
 ## Cross-cutting — Product posture
 
 ### (pending) docs: adopt product-rebuild posture (Path B) + rewrite the north star

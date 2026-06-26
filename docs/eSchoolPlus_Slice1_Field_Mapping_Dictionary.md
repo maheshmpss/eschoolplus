@@ -17,8 +17,8 @@
 | `users` → `users` (+ `staff_profiles`) | ✅ migrated + reconciled | 252 users, 249 staff profiles; bcrypt carried, `password_text` dropped |
 | Role derivation (§5c/§4a) + permission catalogue (§6–8) | ✅ migrated + reconciled | 251 roles assigned, 1 no-role; **0 drift** (post-load proof: 252/252 match, 0 escalation, 0 loss) |
 | `years_master` → `academic_years` | ☐ deferred | not required for identity load; avoids `is_current` conflict (separate step) |
-| `externaluser_master`, `user_authorisations` (16 unresolved) | ◐ deferred to Slice 2 | mapping logic built + reconciled; load gated |
-| `username_password_student` → credentials | ◐ gated to Slice 2 | hasher built + tested; load blocked until `students` exists |
+| `externaluser_master`, `user_authorisations` (16 unresolved) | ◐ Slice 2: analysed, load gated | `identity:analyze-external-grants` presents the **253 new permissions** a load would mint (232 resolvable users, 87 unresolved) for review — halt-point 1; no grant written. See `eSchoolPlus_Slice2_External_Grant_Review.md` |
+| `username_password_student` → `student_credentials` | ✅ Slice 2: migrated + reconciled | `identity:load-student-credentials` — resolve `numStudentID` → student, hash + force-reset; deny-direction quarantine (no-student / cross-school-ambiguous / dup-username); plaintext never stored |
 
 Flagged/quarantined users for school sign-off: see **`eSchoolPlus_Slice1_Quarantine_Review.md`** (defaults stand until answered).
 

@@ -429,10 +429,10 @@ OUTPUT: one feature branch, one PR, mapped to the Part D acceptance criteria for
 
 | Slice | Name                                       | Complexity | State         | Tag |
 | ----- | ------------------------------------------ | ---------- | ------------- | --- |
-| 0     | Foundation Platform & Migration Harness    | L          | ◐ Built — in review (`feature/slice-0-foundation`) | —   |
-| 1     | Identity, Access & Organisation            | L          | ☐ Not started | —   |
-| 2     | Student Information (identity collapse)    | XL         | ☐ Not started | —   |
-| 3     | Academic Structure & Admissions            | L          | ☐ Not started | —   |
+| 0     | Foundation Platform & Migration Harness    | L          | ✅ Done — merged to `develop` | `slice-0` |
+| 1     | Identity, Access & Organisation            | L          | ✅ Done — merged to `develop` | `slice-1` |
+| 2     | Student Information (identity collapse)    | XL         | ✅ Done — 5 gates green, merged to `develop` | `slice-2` |
+| 3     | Academic Structure & Admissions            | L          | ◐ In progress (`feature/slice-3-academics-admissions`) — build-to-halt-(a) | —   |
 | 4     | Attendance, Examinations & Report Cards    | XL         | ☐ Not started | —   |
 | 5     | Fees, Finance & Transport Fees             | XL         | ☐ Not started | —   |
 | 6     | Communication, Online Exam & Learning      | L          | ☐ Not started | —   |

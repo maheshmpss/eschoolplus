@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RbacSeeder::class,
             Slice1AccessSeeder::class,
+            Slice2AccessSeeder::class,
             PlatformSeeder::class,
         ]);
     }

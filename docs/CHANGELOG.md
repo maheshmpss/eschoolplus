@@ -39,14 +39,27 @@ from the Blueprint; `FU-n` = cross-slice follow-up; `ADR-n` = decision record.
     `externaluser_master` privilege expansion (**253 permissions to mint** for
     232 resolvable users; 87 unresolved) for review; **no grant written**
     (halt-point 1: minting permissions needs sign-off).
+  - **External grants — decision (b) product-clean (ADR-014), now applied:**
+    **minted the 253 product action permissions** (create×84, update×84,
+    delete×84, fulfill×1) as first-class product vocabulary — DB permission count
+    **200 → 453 (+253)**, all bound to **no role / no user**. Kept separate from
+    the view-only Slice-1 catalogue (OQ-8 intact). **Did NOT** load the 9,159
+    legacy `externaluser_master` per-user grants (`model_has_permissions` stays
+    **0**); external users will get clean role-based defaults designed in-product,
+    not a legacy replay. Legacy grants remain reference/quarantine only (analysis
+    JSON + review doc). Frozen list `database/data/slice2_product_permissions.php`,
+    accessor `ProductPermissionCatalogue`, seeder `Slice2AccessSeeder` (idempotent).
 - **Why:** Slice 2 data-migration crux + the two deferred Slice-1 loads gated to
-  "now that students exist".
-- **Addresses:** D-3 collapse; B.1#1 (credential hashing); E.2 (quarantine, never
-  guess); halt-points 1 & 2. ADR-010/011/013.
-- **Tests:** +13 (import collapse/cross-school/quarantine/reconcile/dry-run/idempotency;
-  credential hashing/deny-direction/plaintext-never-stored/reconcile).
+  "now that students exist"; external-grant privilege decision under Path B.
+- **Addresses:** D-3 collapse; B.1#1 (credential hashing); B.1#2 (authorization
+  via roles, not per-user sprawl); E.2 (quarantine, never guess); halt-points
+  1 & 2. ADR-010/011/013/014.
+- **Tests:** +18 (import collapse/cross-school/quarantine/reconcile/dry-run/idempotency;
+  credential hashing/deny-direction/plaintext-never-stored/reconcile; product
+  permission catalogue: count/naming/CRUD-shape/no-overlap/additive-idempotent mint).
 - **Halts:** (b) dry-run + reconciliation diff reviewed before the live loads;
-  external-grant load **presented, not written** (halt-point 1).
+  external-grant mint **decision (b) reviewed and applied** (halt-point 1) —
+  permissions minted, no per-user legacy grant loaded.
 
 ### (pending, build-to-halt-a) feat(slice-2): student identity, schema, demo-seed, field permissions
 - **What:** built the Students domain (`App\Domain\Students`) up to the import

@@ -19,3 +19,7 @@ re-litigating a settled call.
 | [ADR-007](ADR-007-legacy-fixture-schema-isolation.md) | The dirty-data fixture lives in a throwaway `*_fixture` schema | 1 (FU-1) |
 | [ADR-008](ADR-008-api-token-auth.md) | Per-device Sanctum tokens, username login, lockout, structured events | 1 |
 | [ADR-009](ADR-009-product-rebuild-posture.md) | Product-rebuild posture (Path B): legacy data is reference, not a migration target | cross-cutting |
+| [ADR-010](ADR-010-student-identity-model.md) | Student identity: surrogate `id` + natural key `(school_id, gr_number)` | 2 |
+| [ADR-011](ADR-011-cross-school-student-split.md) | Cross-school students split into separate identities, never auto-merge | 2 |
+| [ADR-012](ADR-012-demo-seed-as-product-asset.md) | The demo-seed harness is a first-class product asset | 2 |
+| [ADR-013](ADR-013-student-import-quarantine-scheme.md) | Student import: clean-path collapse + quarantine reason-code scheme | 2 |

@@ -34,10 +34,16 @@ app/
 │   ├── Observability/       # request/scope middleware
 │   └── Etl/                 # read-only legacy → app migration harness
 └── Domain/                  # business slices (one folder per bounded context)
-    └── Identity/            # Slice 1 — identity, access & organisation
-        ├── Access/          # permission catalogue, role derivation, reconciliation
-        ├── Auth/            # API token auth (issuance, lockout, HTTP surface)
-        └── Etl/             # identity load + post-load verification commands
+    ├── Identity/            # Slice 1 — identity, access & organisation
+    │   ├── Access/          # permission catalogue, role derivation, reconciliation
+    │   ├── Auth/            # API token auth (issuance, lockout, HTTP surface)
+    │   └── Etl/             # identity load + post-load verification commands
+    └── Students/            # Slice 2 — student information
+        ├── Models/          # Student + enrolment + guardians/contacts/addresses/…
+        ├── Access/          # StudentFieldGate (field-level edit refinement on RBAC)
+        ├── Policies/        # StudentPolicy (deny-by-default)
+        ├── Demo/            # production-scale synthetic seeder (ADR-012)
+        └── Etl/             # legacy student import (clean-path collapse + quarantine)
 ```
 
 Business models live in `App\Models` (e.g. `User`); tenant/org models live with
@@ -128,7 +134,52 @@ their primitive (`App\Support\Tenancy\Models\{School,AcademicYear}`).
   lockout flow through the framework auth events into `auth_events` via the
   Slice-0 `AuthEventSubscriber`. Config in `config/auth.php` (`api.*`).
 
-## 5. Data flow & boundaries
+## 5. Slice 2 — Students domain (`App\Domain\Students`)
+
+The canonical student identity and its normalised satellites — the legacy
+220-column `student_master` god table done correctly (ADR-010, ADR-009 Path B).
+
+### Schema — identity + year-scoped facts
+- `students` — one identity per school. Surrogate `id`; natural key
+  `UNIQUE (school_id, gr_number)` (GR uniqueness by constraint); `gr_number`
+  nullable (multiple NULLs allowed). School-left lifecycle on `status`/`left_on`.
+  `legacy_*` trace columns for import lineage. Tenant-scoped, audited, soft-deletes.
+- `student_enrolments` — one row per student × **academic_year** × standard ×
+  division × roll (B.1#9). `UNIQUE (school_id, academic_year_id, student_id)` is
+  the collapse target; `UNIQUE (…, standard, division, roll_number)` enforces
+  per-class roll uniqueness; composite `(school_id, academic_year_id, standard,
+  division)` index serves the hot class-list read (<500ms target — measured 2.3ms
+  at 91k rows).
+- Focused satellites: `student_guardians`, `student_contacts`, `student_addresses`,
+  `student_documents`, `student_medical` (1:1), `student_transport_assignments`
+  (year-scoped). All tenant-scoped with FKs (cascade on student delete, restrict
+  on school delete).
+- `student_credentials` — hash-only student/parent portal creds (B.1#1); target of
+  the Slice-1 deferred credential load.
+- `student_field_permissions` — per-user/year JSON view/edit field lists.
+
+### Access — RBAC + field-level refinement
+- `Policies\StudentPolicy` (deny-by-default) maps view/update/transfer/print/export
+  to **existing** Slice-1 catalogue permissions (`students.studentmaster.*`,
+  `students.grno.edit`) — this slice mints no new permissions.
+- `Access\StudentFieldGate` ports the legacy `student_fields_user_validation`: a
+  user already authorised by the policy is *further* narrowed to specific student
+  fields. Default-open (no row = RBAC alone governs); the gate only governs an
+  allow-listed field surface (never credentials/lineage/tenant keys).
+
+### Demo — production-scale seeder (ADR-012)
+- `Demo\DemoDataGenerator` + `students:seed-demo`: configurable, idempotent,
+  deterministic, tenant-scoped synthetic data at tens-of-thousands scale (the
+  perf test bed for the PRODUCT_PRINCIPLES speed targets). Chunked bulk
+  upserts/inserts; ~30k students + ~91k enrolments in ~22s.
+
+### Etl — legacy import (clean-path collapse + quarantine) — *gated*
+- Re-frames the ETL harness as the "import existing school data" onboarding
+  feature: collapse clean `(school, GR)` rows → identity + enrolments; quarantine
+  dirty rows with reason codes; reconcile all 39,394 source rows (ADR-013). Built
+  after the halt-(a) review of the identity model + reason-code scheme.
+
+## 7. Data flow & boundaries
 
 ```
   legacy DB (read-only)  ──extract──▶  Transform/derive ──upsert──▶  app DB
@@ -144,10 +195,10 @@ their primitive (`App\Support\Tenancy\Models\{School,AcademicYear}`).
 - Migration writes flow **one way** (legacy → app) and only through idempotent
   upserts (B.8). Re-running a loader is always safe.
 
-## 6. Testing & gates
+## 8. Testing & gates
 
-- `composer ci` = `pint --test` + `phpstan` (L5) + `pest`. Current suite: **97
-  tests / 505 assertions**.
+- `composer ci` = `pint --test` + `phpstan` (L5) + `pest`. Current suite: **144
+  tests / 660 assertions**.
 - Tests run on **real MySQL 8** (the sequence concurrency test needs genuine row
   locks; the migration proofs read the real legacy DB read-only, skipping if
   unreachable).
@@ -155,7 +206,11 @@ their primitive (`App\Support\Tenancy\Models\{School,AcademicYear}`).
   Security · Acceptance — Master Plan A.2) and the **Definition of Done** (A.4),
   which now includes keeping these living docs current.
 
-## 7. Change log of this document
+## 9. Change log of this document
 
 - 2026-06-25 — created at Slice 1 DoD; documents Support primitives + the
   Identity domain.
+- 2026-06-26 — Slice 2 (build to halt-a): added the Students domain (§5) — schema,
+  StudentPolicy + StudentFieldGate, demo-seed harness (ADR-012); import ETL gated
+  on the halt-(a) review of the identity model (ADR-010/011) + quarantine scheme
+  (ADR-013).
